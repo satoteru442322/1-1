@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1 対 1</title>
+<style>
+  :root {
+    --bg: #090b10;
+    --panel: rgba(22, 26, 38, 0.94);
+    --border: rgba(255, 255, 255, 0.14);
+    --gold: #ffd166;
+    --red: #ff4d6d;
+    --blue: #4cc9f0;
+    --green: #06d6a0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Meiryo", system-ui, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #1d243b 0%, #090b10 75%);
+    color: #f8f9fa;
+    min-height: 100vh;
+    padding: 14px;
+    overflow-x: hidden;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  #startScreen {
+    position: fixed; inset: 0; z-index: 200;
+    background: radial-gradient(circle at 50% 30%, #26304d 0%, #090b10 80%);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .start-card {
+    max-width: 620px; width: 100%; text-align: center;
+    background: rgba(20, 24, 36, 0.96); border: 2px solid var(--gold);
+    border-radius: 20px; padding: 34px 24px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  }
+  .start-title {
+    font-size: 3.5rem; font-weight: 900; letter-spacing: 0.16em; margin: 0 0 12px;
+    background: linear-gradient(90deg, #fff, #ffd166, #ff4d6d);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .start-sub { color: #cbd5e1; font-size: 0.92rem; margin-bottom: 22px; line-height: 1.65; }
+  .start-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .start-share-toast { margin-top: 14px; font-size: 0.86rem; color: var(--green); font-weight: bold; min-height: 1.3em; }
+
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    background: linear-gradient(90deg, rgba(28,34,52,0.95), rgba(18,22,34,0.95));
+    border: 1px solid var(--border);
+    padding: 12px 20px; border-radius: 14px; margin-bottom: 14px;
+    flex-wrap: wrap; gap: 10px;
+  }
+  h1 {
+    margin: 0; font-size: 1.7rem; font-weight: 900; letter-spacing: 0.12em;
+    background: linear-gradient(90deg, #fff, #ffd166);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .mode-badge {
+    background: rgba(6, 214, 160, 0.15); border: 1px solid var(--green);
+    color: var(--green); padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 0.85rem;
+  }
+  .score-badge {
+    background: rgba(76, 201, 240, 0.15); border: 1px solid var(--blue);
+    color: var(--blue); padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 0.95rem;
+  }
+  .timer-pill {
+    background: rgba(0,0,0,0.5); border: 1px solid var(--gold);
+    padding: 6px 14px; border-radius: 999px; font-weight: bold; font-size: 1rem; color: var(--gold);
+  }
+  .timer-pill.urgent { border-color: var(--red); color: var(--red); animation: beat 0.6s infinite; }
+  @keyframes beat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+  button.ui-btn {
+    background: #262d42; color: #fff; border: 1px solid rgba(255,255,255,0.2);
+    padding: 9px 15px; border-radius: 10px; font-weight: bold; cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+  button.ui-btn:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--blue); }
+  button.ui-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  button.ui-btn.red { background: linear-gradient(135deg, #ff4d6d, #c9184a); border: none; }
+  button.ui-btn.blue { background: linear-gradient(135deg, #1d3557, #274c77); border-color: var(--blue); color: #caf0f8; }
+  button.ui-btn.gold { background: linear-gradient(135deg, #ffd166, #f4a261); border: none; color: #111; }
+  button.ui-btn.green { background: linear-gradient(135deg, #06d6a0, #049a73); border: none; color: #081c15; }
+
+  .main-grid { display: grid; grid-template-columns: 1.45fr 0.85fr; gap: 14px; }
+  @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 15px; margin-bottom: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  .panel-title {
+    margin: 0 0 10px; font-size: 0.95rem; color: var(--blue);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+  }
+
+  .clash-stage {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center;
+    background: rgba(9, 12, 20, 0.8); border: 1px dashed rgba(255, 209, 102, 0.4);
+    border-radius: 12px; padding: 10px; margin-bottom: 12px; text-align: center;
+  }
+  .clash-slot {
+    background: #1b2133; border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px; padding: 8px; min-height: 66px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .clash-slot.active { border-color: var(--gold); box-shadow: 0 0 16px rgba(255, 209, 102, 0.28); }
+  .clash-vs { font-weight: 900; font-size: 1.15rem; color: var(--gold); }
+
+  .vs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .vs-grid { grid-template-columns: 1fr; } }
+  .fighter-card {
+    background: linear-gradient(180deg, rgba(36,43,64,0.9), rgba(22,26,40,0.95));
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px;
+  }
+  .fighter-head { display: flex; justify-content: space-between; align-items: center; font-size: 1.05rem; font-weight: bold; margin-bottom: 8px; }
+  .eff-list { display: flex; flex-direction: column; gap: 5px; }
+  .eff { font-size: 0.78rem; padding: 5px 8px; border-radius: 6px; background: rgba(255, 209, 102, 0.12); border-left: 3px solid var(--gold); color: #ffe8a3; }
+  .eff.bad { background: rgba(255, 77, 109, 0.16); border-left-color: var(--red); color: #ffb3c1; }
+  .eff.good { background: rgba(6, 214, 160, 0.15); border-left-color: var(--green); color: #b7f7e4; }
+
+  .hand-stage { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 8px 4px; }
+  @media (max-width: 640px) { .hand-stage { grid-template-columns: 1fr; } }
+
+  .tcg-card {
+    position: relative; text-align: left; border-radius: 16px; padding: 14px; min-height: 195px;
+    display: flex; flex-direction: column; justify-content: space-between; color: #fff; cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.22);
+    background: linear-gradient(160deg, #2b334e 0%, #171c2c 100%);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    transition: transform 0.22s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+  }
+  .tcg-card:hover:not(:disabled) {
+    transform: translateY(-10px) scale(1.03);
+    border-color: var(--gold); box-shadow: 0 16px 32px rgba(255, 209, 102, 0.28); z-index: 5;
+  }
+  .tcg-card:disabled { opacity: 0.36; cursor: not-allowed; filter: grayscale(0.5); }
+  .tcg-card.atk { background: linear-gradient(160deg, #4a192c 0%, #1d1422 100%); border-color: rgba(255,77,109,0.5); }
+  .tcg-card.def { background: linear-gradient(160deg, #16324f 0%, #121c2d 100%); border-color: rgba(76,201,240,0.5); }
+  .tcg-card.chaos { background: linear-gradient(160deg, #3c184c 0%, #1a1326 100%); border-color: rgba(199,125,255,0.5); }
+  .tcg-card.pre { background: linear-gradient(160deg, #473614 0%, #1f1a12 100%); border-color: rgba(255,209,102,0.55); }
+
+  .tcg-badge { display: inline-block; font-size: 0.7rem; font-weight: bold; padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,0.45); color: var(--gold); margin-bottom: 6px; }
+  .tcg-icon { font-size: 2rem; margin: 2px 0; }
+  .tcg-name { font-size: 1.08rem; font-weight: 900; margin-bottom: 6px; }
+  .tcg-desc { font-size: 0.8rem; color: #e2e8f0; line-height: 1.42; }
+
+  .pre-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pre-chip {
+    flex: 1; min-width: 190px; text-align: left;
+    background: linear-gradient(135deg, #3a2e16, #211b10); border: 1px solid rgba(255, 209, 102, 0.45);
+    border-radius: 12px; padding: 10px 12px; color: #fff; cursor: pointer;
+    transition: transform 0.18s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+  .pre-chip:hover:not(:disabled) { transform: translateY(-4px) scale(1.02); }
+  .pre-chip:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .log-box { height: 560px; overflow-y: auto; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .log-card { background: rgba(255,255,255,0.03); border-left: 3px solid #4cc9f0; padding: 8px 10px; border-radius: 6px; font-size: 0.86rem; line-height: 1.48; }
+  .log-card.dramatic { border-left-color: #ffd166; background: rgba(255,209,102,0.08); }
+  .log-card.danger { border-left-color: #ff4d6d; background: rgba(255,77,109,0.09); }
+  .log-card.secret { border-left-color: #06d6a0; background: rgba(6,214,160,0.08); }
+  .log-turn { font-size: 0.72rem; color: #94a3b8; font-weight: bold; margin-bottom: 2px; }
+
+  .flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: 0.15s; z-index: 90; }
+  .flash.gun { background: radial-gradient(circle, rgba(255,255,210,0.88), rgba(255,40,60,0.78)); opacity: 1; }
+  .flash.dmg { background: rgba(255, 40, 70, 0.45); opacity: 1; }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-10px, 5px); } 50% { transform: translate(10px, -5px); } 75% { transform: translate(-6px, -3px); } }
+  .shake { animation: shake 0.32s ease; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(5, 7, 12, 0.9); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 250; }
+  .modal-card {
+    background: #181d2c; border: 2px solid var(--gold); border-radius: 18px;
+    padding: 26px; max-width: 560px; width: 100%; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.75); animation: pop 0.22s ease;
+  }
+  @keyframes pop { from { transform: scale(0.84); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .suggest-list { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; text-align: left; }
+  .suggest-btn {
+    width: 100%; text-align: left; padding: 16px 18px; border-radius: 14px;
+    background: #232a40; border: 2px solid rgba(76, 201, 240, 0.45); color: #fff; cursor: pointer;
+    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+  .suggest-btn:hover { transform: translateY(-3px); border-color: var(--gold); background: #2c3552; }
+  .suggest-title { font-size: 1.08rem; font-weight: 900; color: var(--gold); margin-bottom: 4px; }
+  .suggest-desc { font-size: 0.84rem; color: #cbd5e1; line-height: 1.45; }
+
+  .room-box {
+    margin-top: 16px; padding: 14px; border-radius: 12px;
+    background: rgba(9, 12, 20, 0.85); border: 1px solid rgba(255,255,255,0.14); text-align: left;
+  }
+  .code-display {
+    font-size: 1.5rem; font-weight: 900; letter-spacing: 0.24em; color: var(--gold);
+    background: #141926; border: 1px dashed var(--gold); border-radius: 10px;
+    padding: 10px 14px; text-align: center; margin: 10px 0;
+  }
+  .code-input {
+    width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--blue);
+    background: #101522; color: #fff; font-size: 1.1rem; font-weight: 800; letter-spacing: 0.18em;
+    text-transform: uppercase; margin-top: 8px;
+  }
+
+  .choice-btns { display: flex; justify-content: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+  .choice-big {
+    font-size: 1.2rem; font-weight: 900; padding: 14px 22px; border-radius: 14px;
+    background: #262f47; color: #fff; border: 2px solid var(--blue); cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .choice-big:hover { transform: translateY(-4px) scale(1.05); background: #324063; border-color: var(--gold); }
+
+  .end-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  @media (max-width: 480px) { .end-grid { grid-template-columns: 1fr; } }
+  .end-grid button { padding: 12px 14px; font-size: 0.96rem; }
+  .share-toast { margin-top: 12px; font-size: 0.85rem; color: var(--green); font-weight: bold; min-height: 1.2em; }
+
+  .catalog-card { background: #181d2c; border: 1px solid var(--blue); border-radius: 16px; padding: 20px; max-width: 960px; width: 100%; max-height: 86vh; overflow-y: auto; }
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-top: 12px; }
+  .cat-item { background: #23293d; padding: 10px; border-radius: 10px; font-size: 0.82rem; border: 1px solid rgba(255,255,255,0.08); }
+</style>
+</head>
+<body>
+<div class="flash" id="flash"></div>
+
+<!-- 最初からスタート画面（共有ボタン付き） -->
+<div id="startScreen">
+  <div class="start-card">
+    <div class="start-title">1 対 1</div>
+    <p class="start-sub">
+      <strong>二本先取マッチ</strong> ／ 全58枚デッキ（流れ星のみ1枚・他各3枚） ／ 手札3枚 ／ 思考時間30秒。<br>
+      ターン前宣言を使ったターンは終了時に<strong>1枚だけドロー</strong>（勝手に3枚に戻らない）、『ニュース速報』は<strong>じゃんけん勝負</strong>よ！
+    </p>
+    <div class="start-actions">
+      <button type="button" class="ui-btn gold" style="font-size:1.1rem; padding:12px 24px;" onclick="startMatch()">🤖 1人用（CPU対戦）</button>
+      <button type="button" class="ui-btn green" style="font-size:1.1rem; padding:12px 24px;" onclick="openPvpSuggest()">👥 対人戦</button>
+      <button type="button" class="ui-btn blue" style="font-size:1.05rem; padding:12px 20px;" onclick="openCatalog()">📖 カード集</button>
+      <button type="button" class="ui-btn" style="font-size:1.05rem; padding:12px 20px; border-color:var(--green); color:var(--green);" onclick="shareFromStart()">📤 LINE・共有</button>
+    </div>
+    <div class="start-share-toast" id="startShareToast"></div>
+  </div>
+</div>
+
+<!-- 対人戦サジェストモーダル -->
+<div class="modal-bg" id="pvpSuggestModal">
+  <div class="modal-card">
+    <div style="font-size:0.82rem; color:var(--green); font-weight:bold; margin-bottom:4px;">PVP MODE SELECT</div>
+    <h2 style="margin:0 0 6px; color:var(--gold);">対人戦の遊び方を選びなさいよね</h2>
+    <p style="margin:0; color:#cbd5e1; font-size:0.88rem;">友達とコードでつながる対戦と、ネットでランダムに当たるリアルタイム対戦のどちらにする？</p>
+
+    <div class="suggest-list" id="pvpSuggestMenu">
+      <button type="button" class="suggest-btn" onclick="openCodeMatchPanel()">
+        <div class="suggest-title">🔑 1. 友達とコード対戦（合言葉を発行・入力）</div>
+        <div class="suggest-desc">合言葉コードを発行して友達に伝えるか、友達から聞いたコードを入力するわ。</div>
+      </button>
+      <button type="button" class="suggest-btn" onclick="startRandomMatchHint()">
+        <div class="suggest-title">⚡ 2. ネットでランダム対戦（リアルタイムマッチ）</div>
+        <div class="suggest-desc">オンライン上の相手とリアルタイムでマッチングして対戦するわ。</div>
+      </button>
+    </div>
+
+    <div class="room-box" id="codeMatchPanel" style="display:none;">
+      <div style="font-weight:900; color:var(--blue); margin-bottom:6px;">🔑 友達コード対戦</div>
+      <button type="button" class="ui-btn gold" onclick="generateFriendCode()">🎲 合言葉コードを発行する</button>
+      <div class="code-display" id="generatedCodeBox">------</div>
+      <div style="font-size:0.85rem; color:#cbd5e1;">友達から聞いたコードを入力：</div>
+      <input type="text" maxlength="8" id="joinCodeInput" class="code-input" placeholder="例：A1B2C3">
+      <div style="margin-top:10px; display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap;">
+        <button type="button" class="ui-btn" onclick="backToSuggestMenu()">← 選び直す</button>
+        <button type="button" class="ui-btn blue" onclick="joinByFriendCode()">コードを確認</button>
+      </div>
+    </div>
+
+    <div class="room-box" id="randomMatchPanel" style="display:none;">
+      <div style="font-weight:900; color:var(--green); margin-bottom:6px;">⚡ ネットランダム対戦（リアルタイム）</div>
+      <p style="margin:6px 0 12px; font-size:0.9rem; color:#e2e8f0;">
+        リアルタイム通信サーバー接続用のサジェスト枠よ。まずはCPU戦でルールと手札配分のバランスを確かめてから通信サーバーを繋ぐわよ！
+      </p>
+      <button type="button" class="ui-btn" onclick="backToSuggestMenu()">← 選び直す</button>
+    </div>
+
+    <div style="margin-top:16px; text-align:right;">
+      <button type="button" class="ui-btn" onclick="closePvpSuggest()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- ジャンケン／コイントスモーダル -->
+<div class="modal-bg" id="choiceModal">
+  <div class="modal-card">
+    <h2 id="choiceTitle" style="margin:0 0 8px; color:var(--gold);">勝負！</h2>
+    <p id="choiceDesc" style="margin:0; color:#e2e8f0;"></p>
+    <div class="choice-btns" id="choiceButtons"></div>
+  </div>
+</div>
+
+<!-- 1本終了確認画面 -->
+<div class="modal-bg" id="boutModal">
+  <div class="modal-card">
+    <div style="font-size:0.85rem; color:var(--blue); font-weight:bold; margin-bottom:4px;">BOUT RESULT</div>
+    <div id="boutResTitle" style="font-size:2.3rem; font-weight:900; margin-bottom:10px;">1本獲得！</div>
+    <p id="boutResDesc" style="font-size:1rem; line-height:1.6; margin-bottom:20px; color:#e2e8f0;"></p>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button type="button" class="ui-btn blue" onclick="viewLogFromBout()">📜 この本のログを見る</button>
+      <button type="button" class="ui-btn gold" onclick="nextBout()">⚔️ 次の本へ進む（第<span id="nextBoutNum">2</span>本目）</button>
+    </div>
+  </div>
+</div>
+
+<!-- 試合終了確認画面 -->
+<div class="modal-bg" id="resultModal">
+  <div class="modal-card">
+    <div style="font-size:0.85rem; color:var(--gold); font-weight:bold; letter-spacing:0.12em; margin-bottom:6px;">MATCH FINISHED ／ 試合終了</div>
+    <div id="resTitle" style="font-size:2.7rem; font-weight:900; margin-bottom:10px;">YOU WIN!</div>
+    <p id="resDesc" style="font-size:1.02rem; line-height:1.6; margin-bottom:6px; color:#e2e8f0;"></p>
+    <div class="end-grid">
+      <button type="button" class="ui-btn blue" onclick="viewLogsAfterMatch()">📜 ログを見る</button>
+      <button type="button" class="ui-btn" onclick="backToTitle()">🏠 ホームに戻る</button>
+      <button type="button" class="ui-btn gold" onclick="startMatch()">🔄 もう一回する</button>
+      <button type="button" class="ui-btn green" onclick="shareMatchResult()">📤 シェアする</button>
+    </div>
+    <div class="share-toast" id="shareToast"></div>
+  </div>
+</div>
+
+<!-- カード集モーダル -->
+<div class="modal-bg" id="catalogModal">
+  <div class="catalog-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="margin:0; color:var(--gold);">📖 カード集（全58枚・流れ星のみ1枚）</h2>
+      <button type="button" class="ui-btn red" onclick="closeCatalog()">閉じる</button>
+    </div>
+    <div class="cat-grid" id="catGrid"></div>
+  </div>
+</div>
+
+<div class="wrap" id="appRoot">
+  <header>
+    <h1>1 対 1</h1>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <div class="mode-badge" id="modeBadge">🤖 CPU対戦</div>
+      <div class="score-badge">🏆 二本先取：<span id="scoreText">あなた 0 - 0 CPU</span></div>
+      <div class="timer-pill" id="timerPill">⏱️ 残り <span id="timer">30</span> 秒</div>
+      <button type="button" class="ui-btn green" onclick="openPvpSuggest()">👥 対人戦</button>
+      <button type="button" class="ui-btn gold" id="reopenEndBtn" style="display:none;" onclick="reopenEndModal()">🏁 試合終了画面へ戻る</button>
+      <button type="button" class="ui-btn blue" onclick="openCatalog()">📖 カード集</button>
+      <button type="button" class="ui-btn" onclick="backToTitle()">ホームへ</button>
+      <button type="button" class="ui-btn red" onclick="startMatch()">もう一回する</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <div>
+      <div class="panel">
+        <div class="clash-stage">
+          <div class="clash-slot" id="slotP0">
+            <div style="font-size:0.75rem; color:#94a3b8;">あなたの札</div>
+            <div style="font-weight:bold; margin-top:4px;">—</div>
+          </div>
+          <div class="clash-vs">VS</div>
+          <div class="clash-slot" id="slotP1">
+            <div style="font-size:0.75rem; color:#94a3b8;">CPUの札</div>
+            <div style="font-weight:bold; margin-top:4px;">—</div>
+          </div>
+        </div>
+
+        <div class="panel-title">
+          <span>第 <strong id="boutNum" style="color:#fff;">1</strong> 本目 ／ ターン：<strong id="turn" style="color:#fff;">1</strong></span>
+          <span>山札残り：<strong id="deck" style="color:#fff;">0</strong>枚</span>
+        </div>
+        <div class="vs-grid">
+          <div class="fighter-card" id="p0Box"></div>
+          <div class="fighter-card" id="p1Box"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>ターン開始前宣言（宣言後は補充なし・使ったターン終了時は1枚ドローのみ）</span>
+        </div>
+        <div class="pre-row" id="preArea"></div>
+        <div id="shikeArea" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>あなたの手札</span>
+        </div>
+        <div class="hand-stage" id="handArea"></div>
+        <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="ui-btn" id="drawBtn" onclick="drawAndPlayTop()">🃏 山札トップを引いて即出す</button>
+          <button type="button" class="ui-btn" id="passBtn" onclick="passTurn()">⏭️ 何も出さずターン終了</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span>実況ログ（偵察結果は自分のみ表示）</span></div>
+      <div class="log-box" id="logArea"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CARDS = {
+  knife:       { icon: "🗡️", name: "ナイフ",         type: "main", style: "atk",   tag: "攻撃カード",   desc: "1ダメ（チョッキ貫通・かわし回避）。同時出しはじゃんけん勝ちで1ダメ。" },
+  pistol:      { icon: "🔫", name: "拳銃",           type: "main", style: "atk",   tag: "攻撃カード",   desc: "じゃんけん（勝:頭2ダメ/貫通, 負:足1ダメ, あいこはもう1回！）。同時出しは早撃ち決闘！" },
+  vest:        { icon: "🦺", name: "防弾チョッキ",   type: "main", style: "def",   tag: "装備防御",     desc: "腹・足の銃弾を1回防ぐ。装備中は2枚目を切れない。" },
+  dodge:       { icon: "💨", name: "かわす",         type: "main", style: "def",   tag: "回避行動",     desc: "攻撃を1回回避。『逃げる』の次ターンなら確実に逃げ切り引き分け。" },
+  escape:      { icon: "🏃", name: "逃げる",         type: "main", style: "def",   tag: "逃走行動",     desc: "無防備（攻撃で即死）。2T生存で引き分け。2枚連続で引いたり出したりしたら勝利！" },
+  alter_mem:   { icon: "🧠", name: "記憶改ざん",     type: "main", style: "chaos", tag: "裏社会・罠",   desc: "取立て屋召喚（自分も2T動けない）。2T目に相手始末で勝ち。『記憶改訂』で完済したら生存続行！" },
+  revise_mem:  { icon: "📝", name: "記憶改訂",       type: "main", style: "def",   tag: "借金返済",     desc: "取立て屋が来ている時のみ使用可。借金を全額返済して追い払い、そのまま生き残る！" },
+  basket:      { icon: "🏀", name: "バスケ",         type: "main", style: "chaos", tag: "急展開",       desc: "1on1バスケでゴールを決めたら勝ち（芸能人相手でも勝ち）。同時出しは2連戦。" },
+  drunk:       { icon: "🍺", name: "酔っ払い",       type: "main", style: "chaos", tag: "泥酔カオス",   desc: "じゃんけん勝者が相手を、敗者が自分を酔っ払いに（2T山札縛り）。シケモク所持で引火即死。同時出し両者勝ち。" },
+  shuffle_mem: { icon: "🔀", name: "記憶シャッフル", type: "main", style: "chaos", tag: "最優先割り込み", desc: "攻撃より優先。じゃんけん勝ちで相手2枚抜き＆自分の2枚渡し。お互い出したら全捨てして山札から2枚引く！" },
+  phone:       { icon: "📱", name: "スマホ",         type: "main", style: "chaos", tag: "着信運ゲー",   desc: "コイントス：親電話なら相手1T行動不能、デート誘いなら相手勝ち。お互い出したら両勝ちor続行！" },
+  scout:       { icon: "🎤", name: "芸能スカウト",   type: "main", style: "chaos", tag: "社会勝利",     desc: "1Tデビュー→2T世界的ヒットで勝ち。攻撃されると相手犯罪者負け。お互い歌手ならじゃんけん勝負！" },
+  news:        { icon: "📺", name: "ニュース速報",   type: "main", style: "atk",   tag: "報道じゃんけん", desc: "芸能人相手にじゃんけん！ 勝てばゴシップ発覚で相手負け、負ければただの犬のほっこりニュースで続行！" },
+  burn:        { icon: "🔥", name: "焼却",           type: "pre",  style: "pre",   tag: "ターン前宣言", desc: "宣言後に補充なし。山札1枚燃やし、コイントス成功でシケモク確保（3T有効）。" },
+  recon:       { icon: "👁️", name: "偵察",           type: "pre",  style: "pre",   tag: "ターン前宣言", desc: "宣言後に補充なし。相手手札をランダムで1枚覗くだけ（奪わない・相手には非表示）。" },
+  bento:       { icon: "🍱", name: "お弁当",         type: "pre",  style: "pre",   tag: "ターン前宣言", desc: "宣言後に補充なし（1本につき1回まで）。コイントス成功でHP+1、失敗で嫌いなものでHP-1。" },
+  ramen:       { icon: "🍜", name: "深夜ラーメン",   type: "pre",  style: "pre",   tag: "ターン前宣言", desc: "宣言後に補充なし（1本につき1回まで）。HP+1だが1T完全動けない。酔っ払い中ならチェイサーで酔い解消。" },
+  guarantor:   { icon: "🧾", name: "連帯保証人",     type: "auto", style: "def",   tag: "自動反応",     desc: "ナイフ完全回避・拳銃1ダメ肩代わり・取立て屋追い払い（借金が残り次改ざんで即死）。" },
+  gamble:      { icon: "🎲", name: "ギャンブル",     type: "auto", style: "chaos", tag: "自動再抽選",   desc: "じゃんけん・コイントス負け時に1回やり直せる。" },
+  star:        { icon: "🌟", name: "流れ星",         type: "spec", style: "chaos", tag: "完全特殊（1枚限定）", desc: "デッキに1枚だけ存在。初手で流れたら平和な試合に！山札から引いたら問答無用で負け！" }
+};
+
+const POOL = Object.keys(CARDS);
+const RPS = ["グー", "チョキ", "パー"];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let M = null;
+let G = null;
+let timerId = null;
+let sec = 30;
+let busy = false;
+let lastShareText = "";
+let pausedModalType = null;
+
+function buildInviteText() {
+  const url = (window.location.href && window.location.href.startsWith("http")) ? window.location.href : "";
+  const lines = [
+    "【1 対 1 カードゲーム】二本先取・手札3枚・制限時間30秒の心理＆カオス勝負！",
+    "・全58枚（流れ星のみ1枚・他各3枚）",
+    "・ターン前宣言（焼却・偵察・お弁当・深夜ラーメン）：宣言後補充なし＆そのターン終了時のドローは1枚のみ。偵察はランダム1枚をこっそり覗くだけ！",
+    "・ニュース速報：芸能人相手にじゃんけん（勝:ゴシップ発覚で相手負け / 負:ただの犬のほっこりニュースで続行）"
+  ];
+  if (url) lines.push(`・遊ぶURL：${url}`);
+  return lines.join("\n");
+}
+
+async function shareFromStart() {
+  const toast = document.getElementById("startShareToast");
+  const text = buildInviteText();
+  const shareUrl = (window.location.href && window.location.href.startsWith("http")) ? window.location.href : undefined;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "1 対 1", text, url: shareUrl });
+      toast.textContent = "✅ 共有メニューを開いたわ！LINEなどを選びなさいよね！";
+      return;
+    } catch (e) {}
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.textContent = "📋 LINE招待文をコピーしたわ！LINEにそのまま貼り付けなさいよね！";
+  } catch (e) {
+    toast.textContent = "📤 コピーできなかったから手動で選択してコピーしなさいよね！";
+  }
+}
+
+function openCatalog() { document.getElementById("catalogModal").style.display = "flex"; }
+function closeCatalog() { document.getElementById("catalogModal").style.display = "none"; }
+
+function openPvpSuggest() {
+  document.getElementById("pvpSuggestMenu").style.display = "flex";
+  document.getElementById("codeMatchPanel").style.display = "none";
+  document.getElementById("randomMatchPanel").style.display = "none";
+  document.getElementById("pvpSuggestModal").style.display = "flex";
+}
+function closePvpSuggest() { document.getElementById("pvpSuggestModal").style.display = "none"; }
+function backToSuggestMenu() {
+  document.getElementById("codeMatchPanel").style.display = "none";
+  document.getElementById("randomMatchPanel").style.display = "none";
+  document.getElementById("pvpSuggestMenu").style.display = "flex";
+}
+function openCodeMatchPanel() {
+  document.getElementById("pvpSuggestMenu").style.display = "none";
+  document.getElementById("randomMatchPanel").style.display = "none";
+  document.getElementById("codeMatchPanel").style.display = "block";
+}
+function startRandomMatchHint() {
+  document.getElementById("pvpSuggestMenu").style.display = "none";
+  document.getElementById("codeMatchPanel").style.display = "none";
+  document.getElementById("randomMatchPanel").style.display = "block";
+}
+function generateFriendCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  document.getElementById("generatedCodeBox").textContent = code;
+}
+function joinByFriendCode() {
+  const raw = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+  if (!raw) return;
+  log(`🔑 コード【${raw}】を確認したわ（通信サーバー接続時にルーム参加へ利用）`, "dramatic");
+  closePvpSuggest();
+}
+
+function startMatch() {
+  document.getElementById("startScreen").style.display = "none";
+  document.getElementById("resultModal").style.display = "none";
+  document.getElementById("boutModal").style.display = "none";
+  document.getElementById("reopenEndBtn").style.display = "none";
+  pausedModalType = null;
+  M = { wins: [0, 0], bout: 1, matchOver: false };
+  initBout(1);
+}
+
+function backToTitle() {
+  clearInterval(timerId);
+  busy = false;
+  document.getElementById("resultModal").style.display = "none";
+  document.getElementById("boutModal").style.display = "none";
+  document.getElementById("reopenEndBtn").style.display = "none";
+  document.getElementById("startShareToast").textContent = "";
+  pausedModalType = null;
+  document.getElementById("startScreen").style.display = "flex";
+}
+
+function viewLogsAfterMatch() {
+  document.getElementById("resultModal").style.display = "none";
+  pausedModalType = "match";
+  const btn = document.getElementById("reopenEndBtn");
+  btn.textContent = "🏁 試合終了画面へ戻る";
+  btn.style.display = "inline-block";
+  document.getElementById("logArea").scrollTop = 0;
+}
+
+function viewLogFromBout() {
+  document.getElementById("boutModal").style.display = "none";
+  pausedModalType = "bout";
+  const btn = document.getElementById("reopenEndBtn");
+  btn.textContent = "⚔️ 次の本へ進む画面へ戻る";
+  btn.style.display = "inline-block";
+  document.getElementById("logArea").scrollTop = 0;
+}
+
+function reopenEndModal() {
+  document.getElementById("reopenEndBtn").style.display = "none";
+  if (pausedModalType === "match") document.getElementById("resultModal").style.display = "flex";
+  else if (pausedModalType === "bout") document.getElementById("boutModal").style.display = "flex";
+}
+
+async function shareMatchResult() {
+  const toast = document.getElementById("shareToast");
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "1 対 1 対戦結果", text: lastShareText });
+      toast.textContent = "✅ シェア完了！";
+      return;
+    } catch (e) {}
+  }
+  try {
+    await navigator.clipboard.writeText(lastShareText);
+    toast.textContent = "📋 試合結果をクリップボードにコピーしました！";
+  } catch (e) {
+    toast.textContent = `📤 ${lastShareText}`;
+  }
+}
+
+function fx(type) {
+  const f = document.getElementById("flash");
+  const root = document.getElementById("appRoot");
+  f.className = "flash";
+  root.classList.remove("shake");
+  void f.offsetWidth;
+  f.classList.add(type);
+  root.classList.add("shake");
+  setTimeout(() => { f.className = "flash"; root.classList.remove("shake"); }, 240);
+
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type === "gun" ? "sawtooth" : "triangle";
+    osc.frequency.setValueAtTime(type === "gun" ? 210 : 140, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(35, ctx.currentTime + 0.24);
+    gain.gain.setValueAtTime(0.4, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.26);
+  } catch (e) {}
+}
+
+function log(msg, mood = "normal", privateFor = null) {
+  if (!G) return;
+  G.logs.unshift({ turn: G.turn, msg, mood, privateFor });
+  render();
+}
+
+function startTimer() {
+  clearInterval(timerId);
+  sec = 30;
+  updateTimer();
+  timerId = setInterval(() => {
+    if (!G || G.over || busy) return;
+    sec -= 1;
+    updateTimer();
+    if (sec <= 0) {
+      clearInterval(timerId);
+      log("⏰ 思考時間30秒経過！ 強制進行！", "dramatic");
+      if (G.p[0].drunk > 0) drawAndPlayTop();
+      else passTurn();
+    }
+  }, 1000);
+}
+
+function updateTimer() {
+  const el = document.getElementById("timer");
+  const pill = document.getElementById("timerPill");
+  if (!el || !pill) return;
+  el.textContent = String(Math.max(0, sec));
+  if (sec <= 8 && G && !G.over) pill.classList.add("urgent");
+  else pill.classList.remove("urgent");
+}
+
+function finishBout(outcome, reason) {
+  if (!G || G.over) return;
+  G.over = true;
+  busy = false;
+  clearInterval(timerId);
+
+  if (outcome === "P0_WIN") { M.wins[0] += 1; }
+  else if (outcome === "P1_WIN") { M.wins[1] += 1; }
+  else if (outcome === "BOTH_WIN") { M.wins[0] += 1; M.wins[1] += 1; }
+
+  log(`🏁 決着！ ${reason}`, "dramatic");
+  render();
+
+  if (M.wins[0] >= 2 || M.wins[1] >= 2) {
+    M.matchOver = true;
+    const modal = document.getElementById("resultModal");
+    const titleEl = document.getElementById("resTitle");
+    const descEl = document.getElementById("resDesc");
+    document.getElementById("shareToast").textContent = "";
+
+    let shortVerdict = "";
+    if (M.wins[0] >= 2 && M.wins[1] >= 2) {
+      titleEl.textContent = "BOTH WIN!";
+      titleEl.style.color = "#ffd166";
+      shortVerdict = "両者同時二本先取！";
+    } else if (M.wins[0] >= 2) {
+      titleEl.textContent = "YOU WIN!";
+      titleEl.style.color = "#ffd166";
+      shortVerdict = "勝利！";
+    } else {
+      titleEl.textContent = "YOU LOSE...";
+      titleEl.style.color = "#ff4d6d";
+      shortVerdict = "敗北…";
+    }
+
+    descEl.textContent = `${reason}（最終スコア：あなた ${M.wins[0]} - ${M.wins[1]} CPU）`;
+    lastShareText = `【1 対 1】二本先取マッチ ${shortVerdict}（あなた ${M.wins[0]} - ${M.wins[1]} CPU）｜決まり手：${reason}`;
+    modal.style.display = "flex";
+    return;
+  }
+
+  const bModal = document.getElementById("boutModal");
+  const bTitle = document.getElementById("boutResTitle");
+  const bDesc = document.getElementById("boutResDesc");
+  document.getElementById("nextBoutNum").textContent = String(M.bout + 1);
+
+  const label = outcome === "P0_WIN"
+    ? "1本獲得！"
+    : (outcome === "P1_WIN" ? "CPUに1本取られた…" : (outcome === "BOTH_WIN" ? "両者1本獲得！" : "この本は引き分け！"));
+  bTitle.textContent = label;
+  bTitle.style.color = outcome === "P0_WIN" || outcome === "BOTH_WIN" ? "#ffd166" : "#4cc9f0";
+  bDesc.textContent = `${reason}（現在スコア：あなた ${M.wins[0]} - ${M.wins[1]} CPU）`;
+  bModal.style.display = "flex";
+}
+
+function nextBout() {
+  document.getElementById("boutModal").style.display = "none";
+  document.getElementById("reopenEndBtn").style.display = "none";
+  pausedModalType = null;
+  M.bout += 1;
+  initBout(M.bout);
+}
+
+function askCoin(player, title, desc) {
+  return new Promise((resolve) => {
+    if (player.isAI) {
+      resolve(Math.random() < 0.5 ? "表" : "裏");
+      return;
+    }
+    const modal = document.getElementById("choiceModal");
+    document.getElementById("choiceTitle").textContent = title;
+    document.getElementById("choiceDesc").textContent = desc;
+    const box = document.getElementById("choiceButtons");
+    box.innerHTML = "";
+    ["表", "裏"].forEach((side) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-big";
+      btn.textContent = side === "表" ? "🪙 表（オモテ）" : "💿 裏（ウラ）";
+      btn.onclick = () => { modal.style.display = "none"; resolve(side); };
+      box.appendChild(btn);
+    });
+    modal.style.display = "flex";
+  });
+}
+
+function askRPS(p0, p1, title, desc) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById("choiceModal");
+    document.getElementById("choiceTitle").textContent = title;
+    document.getElementById("choiceDesc").textContent = desc;
+    const box = document.getElementById("choiceButtons");
+    box.innerHTML = "";
+    const icons = { "グー": "✊ グー", "チョキ": "✌️ チョキ", "パー": "🖐️ パー" };
+    RPS.forEach((hand) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-big";
+      btn.textContent = icons[hand];
+      btn.onclick = () => {
+        modal.style.display = "none";
+        const a = RPS.indexOf(hand);
+        const b = Math.floor(Math.random() * 3);
+        const d = (a - b + 3) % 3;
+        log(`✊ じゃんけん：あなた【${RPS[a]}】 vs CPU【${RPS[b]}】`);
+        resolve(d === 0 ? 0 : (d === 2 ? 1 : -1));
+      };
+      box.appendChild(btn);
+    });
+    modal.style.display = "flex";
+  });
+}
+
+async function doCoinFlip(player, title, desc) {
+  const picked = await askCoin(player, title, desc);
+  const actual = Math.random() < 0.5 ? "表" : "裏";
+  let win = (picked === actual);
+  log(`🪙 コイントス：【${actual}】（${player.name} の選択：${picked}）→ ${win ? "当たり！" : "外れ…"}`);
+
+  if (!win && player.hand.includes("gamble") && !G.gambleUsed) {
+    G.gambleUsed = true;
+    player.hand.splice(player.hand.indexOf("gamble"), 1);
+    refillHand(player);
+    const retryPicked = await askCoin(player, "🎲 ギャンブル再挑戦！", "もう1回コイントス！表か裏か選びなさい！");
+    const retryActual = Math.random() < 0.5 ? "表" : "裏";
+    win = (retryPicked === retryActual);
+    log(`🎲 ${player.name} の『ギャンブル』再トス：【${retryActual}】（選択：${retryPicked}）→ ${win ? "逆転当たり！！" : "またも外れ…"}`, "dramatic");
+  }
+  return win;
+}
+
+async function doRPS(p0, p1, title, desc) {
+  let res = await askRPS(p0, p1, title, desc);
+  if (res === -1 && p0.hand.includes("gamble") && !G.gambleUsed) {
+    G.gambleUsed = true;
+    p0.hand.splice(p0.hand.indexOf("gamble"), 1);
+    refillHand(p0);
+    log(`🎲 あなたの『ギャンブル』発動！ じゃんけん再戦！`, "dramatic");
+    res = await askRPS(p0, p1, "🎲 ギャンブル再戦！", "もう1回じゃんけん！");
+  } else if (res === 1 && p1.hand.includes("gamble") && !G.gambleUsed) {
+    G.gambleUsed = true;
+    p1.hand.splice(p1.hand.indexOf("gamble"), 1);
+    refillHand(p1);
+    log(`🎲 CPUがギャンブル発動！ じゃんけん再戦！`, "dramatic");
+    res = await askRPS(p0, p1, "🎲 CPUがギャンブル発動！", "もう1回じゃんけん！");
+  }
+  return res;
+}
+
+function checkStarLose(p) {
+  fx("dmg");
+  log(`🌟 問答無用の『流れ星』！！ ${p.name} は山札から引いて問答無用で負け！！`, "danger");
+  finishBout(p.id === 0 ? "P1_WIN" : "P0_WIN", `${p.name} が山札から『流れ星』を引いて問答無用の負け！`);
+}
+
+function recordEscapeAndCheckWin(p, sourceLabel) {
+  p.escapeStreak += 1;
+  if (p.escapeStreak >= 2) {
+    finishBout(p.id === 0 ? "P0_WIN" : "P1_WIN", `${p.name} が『逃げる』を2連続で${sourceLabel}！ 逃げ切り勝ち！！`);
+    return true;
+  }
+  return false;
+}
+
+function resetEscapeStreak(p, cardId) {
+  if (cardId !== "escape") p.escapeStreak = 0;
+}
+
+function drawSingleCard(p, options = {}) {
+  if (G.deck.length === 0 || G.over) return;
+  const c = G.deck.pop();
+  if (c === "star") {
+    if (options.ignoreStarLose) {
+      log(`🌟 空に流れ星が流れた…！（${p.name} のドロー中・不公平を防ぐため何もなし）`);
+      return;
+    }
+    checkStarLose(p);
+    return;
+  }
+  if (c === "escape" && recordEscapeAndCheckWin(p, "引いた")) return;
+  p.hand.push(c);
+}
+
+function refillHand(p, options = {}) {
+  if (p.usedPreThisTurn) {
+    drawSingleCard(p, options);
+    return;
+  }
+  while (p.hand.length < 3 && G.deck.length > 0 && !G.over) {
+    const c = G.deck.pop();
+    if (c === "star") {
+      if (options.ignoreStarLose) {
+        log(`🌟 空に流れ星が流れた…！（${p.name} のドロー中・ドロー順の不公平を防ぐため何もなし）`);
+        continue;
+      }
+      checkStarLose(p);
+      return;
+    }
+    if (c === "escape" && recordEscapeAndCheckWin(p, "引いた")) return;
+    p.hand.push(c);
+  }
+}
+
+function dmg(target, atk, amount, pierce, isGun) {
+  if (!G || G.over) return;
+  if (atk && atk.scout > 0) {
+    return finishBout(target.id === 0 ? "P1_WIN" : "P0_WIN", `${target.name} が芸能人 ${atk.name} に攻撃して犯罪者負け！`);
+  }
+  if (target.escape > 0) {
+    fx(isGun ? "gun" : "dmg");
+    return finishBout(target.id === 0 ? "P1_WIN" : "P0_WIN", `逃走中の ${target.name} が背中を攻撃されて即死！`);
+  }
+  if (target.hand.includes("guarantor")) {
+    target.hand.splice(target.hand.indexOf("guarantor"), 1);
+    refillHand(target);
+    target.debtLeft = true;
+    if (amount <= 1) {
+      log(`🧾 ${target.name} の『連帯保証人』が1ダメ完全肩代わり（借金残存）！`, "dramatic");
+      return;
+    }
+    amount -= 1;
+    log(`🧾 ${target.name} の『連帯保証人』が1ダメ肩代わり！ 流れ弾で残り1ダメ！`, "dramatic");
+  }
+  if (!pierce && target.vest) {
+    target.vest = false;
+    log(`🦺 ${target.name} の『防弾チョッキ』がダメージを1回防いだ！`, "dramatic");
+    return;
+  }
+  fx(isGun ? "gun" : "dmg");
+  target.hp -= amount;
+  log(`💥 ${target.name} に ${amount} ダメージ！（残りHP：${Math.max(0, target.hp)}）`, "danger");
+  if (target.hp <= 0) {
+    finishBout(target.id === 0 ? "P1_WIN" : "P0_WIN", `${target.name} のHPが0になった！`);
+  }
+}
+
+function initBout(boutNumber) {
+  busy = false;
+  document.getElementById("resultModal").style.display = "none";
+  document.getElementById("boutModal").style.display = "none";
+  document.getElementById("choiceModal").style.display = "none";
+  document.getElementById("reopenEndBtn").style.display = "none";
+
+  const deck = [];
+  POOL.forEach((id) => {
+    const count = (id === "star") ? 1 : 3;
+    for (let i = 0; i < count; i++) deck.push(id);
+  });
+  deck.sort(() => Math.random() - 0.5);
+
+  const mk = (id, name, isAI) => ({
+    id, name, isAI, hp: 3, hand: [], vest: false, drunk: 0, escape: 0,
+    escapeStreak: 0, alter: 0, debt: 0, debtLeft: false, sealed: false,
+    scout: 0, stun: 0, shike: null, healedUsed: false, usedPreThisTurn: false
+  });
+  G = { bout: boutNumber, turn: 1, deck, p: [mk(0, "あなた", false), mk(1, "CPU", true)], logs: [], over: false, gambleUsed: false, shownP0: null, shownP1: null };
+
+  G.p.forEach((p) => {
+    while (p.hand.length < 3 && G.deck.length > 0) {
+      const c = G.deck.pop();
+      if (c === "star") {
+        log(`🌟 空に流れ星が流れた…！（${p.name} の初手で流れ星が流れ、この本は平和な試合に！）`, "dramatic");
+        continue;
+      }
+      p.hand.push(c);
+    }
+  });
+
+  log(`🔥 第${boutNumber}本目スタート！ 全58枚（流れ星1枚・他各3枚）・二本先取！`, "dramatic");
+  render();
+  startTimer();
+}
+
+async function usePreCard(id) {
+  if (!G || G.over || busy) return;
+  const p = G.p[0], opp = G.p[1];
+  if (p.alter > 0 && id !== "burn" && id !== "recon") {
+    log("😰 取立て屋が怖すぎて、今は『焼却』と『偵察』以外できない！", "danger");
+    return;
+  }
+  if ((id === "bento" || id === "ramen") && p.healedUsed) {
+    log("🍱 回復系カードはこの本で1回しか使えないわよ！", "danger");
+    return;
+  }
+
+  busy = true;
+  G.gambleUsed = false;
+  p.usedPreThisTurn = true;
+  p.hand.splice(p.hand.indexOf(id), 1);
+  resetEscapeStreak(p, id);
+
+  if (id === "burn") {
+    const b = G.deck.pop();
+    if (!b) {
+      log("🔥 『焼却』を宣言（補充なし）したが山札が空だった！");
+    } else if (b === "star") {
+      checkStarLose(p);
+      return;
+    } else {
+      log(`🔥 『焼却』宣言（補充なし）！ 山札の上【${CARDS[b].icon}${CARDS[b].name}】を燃やす！`, "dramatic");
+      const ok = await doCoinFlip(p, "🔥 焼却コイントス", "表か裏を当てて『シケモク』を確保せよ！");
+      if (ok) {
+        if (p.drunk > 0) {
+          fx("dmg");
+          busy = false;
+          return finishBout("P1_WIN", "酔っ払い中に『焼却』でシケモクを引いて引火・爆死！");
+        }
+        p.shike = { id: b, t: 3 };
+        log(`🚬 シケモク確保！【${CARDS[b].icon}${CARDS[b].name}】を3ターン以内に使える！`, "dramatic");
+      } else {
+        log(`💨 完全に灰になって消滅…！`);
+      }
+    }
+  } else if (id === "recon") {
+    if (!opp.hand.length) {
+      log("👁️ 【極秘偵察】CPUの手札は0枚だった（補充なし・相手には非表示）。", "secret", 0);
+    } else {
+      const see = opp.hand[Math.floor(Math.random() * opp.hand.length)];
+      log(`👁️ 【極秘偵察】CPUの手札をランダムで1枚覗いた：【${CARDS[see].icon}${CARDS[see].name}】（奪わない・補充なし・相手には非表示）`, "secret", 0);
+      if (p.alter > 0 && see === "revise_mem") {
+        opp.sealed = true;
+        busy = false;
+        return finishBout("P0_WIN", "『記憶改訂』が偵察でバレて封印！ 取立て屋に始末された！");
+      }
+    }
+  } else if (id === "bento") {
+    p.healedUsed = true;
+    log("🍱 『お弁当』をターン前宣言（補充なし・1本1回まで）！", "dramatic");
+    const ok = await doCoinFlip(p, "🍱 お弁当コイントス", "当たりでHP+1！ 外れで嫌いなものでHP-1！");
+    if (ok) {
+      p.hp += 1;
+      log(`😋 「うまい！」 HPが1回復（現在HP：${p.hp}）！`, "dramatic");
+    } else {
+      log(`🤢 「嫌いなもの入ってる…！」 体調を崩した！`, "danger");
+      dmg(p, null, 1, true, false);
+    }
+  } else if (id === "ramen") {
+    p.healedUsed = true;
+    p.hp += 1;
+    p.stun = Math.max(p.stun, 1);
+    log(`🍜 『深夜ラーメン』を食べた（補充なし）！ HP+1回復、でも満腹で1ターン完全に動けない！`, "dramatic");
+    if (p.drunk > 0) {
+      p.drunk = 0;
+      log(`🍵 深夜ラーメンがチェイサーになって酔いが覚めた！`, "dramatic");
+    }
+  }
+
+  busy = false;
+  render();
+}
+
+async function useShike() {
+  const p = G.p[0];
+  if (!p.shike || G.over || busy) return;
+  const id = p.shike.id;
+  p.shike = null;
+  log(`🚬 シケモク【${CARDS[id].icon}${CARDS[id].name}】を使用！`, "dramatic");
+  if (CARDS[id].type === "pre") {
+    p.hand.push(id);
+    await usePreCard(id);
+  } else {
+    resetEscapeStreak(p, id);
+    if (id === "escape" && recordEscapeAndCheckWin(p, "出した")) return;
+    await playTurn(id);
+  }
+}
+
+function aiPrePhase() {
+  const ai = G.p[1];
+  if (G.over) return;
+  const preCards = ai.hand.filter((id) => CARDS[id].type === "pre");
+  for (const id of preCards) {
+    if (G.over) break;
+    if (ai.alter > 0 && id !== "burn" && id !== "recon") continue;
+    if ((id === "bento" || id === "ramen") && ai.healedUsed) continue;
+
+    if (id === "ramen" && ai.drunk > 0) {
+      ai.usedPreThisTurn = true;
+      ai.hand.splice(ai.hand.indexOf(id), 1);
+      ai.healedUsed = true; ai.hp += 1; ai.stun = Math.max(ai.stun, 1); ai.drunk = 0;
+      log(`🍜 CPUが『深夜ラーメン』でHP+1＆酔い覚まし（補充なし・1T行動不能）！`, "dramatic");
+      break;
+    }
+    if (Math.random() < 0.45) {
+      ai.usedPreThisTurn = true;
+      ai.hand.splice(ai.hand.indexOf(id), 1);
+      if (id === "burn") {
+        const b = G.deck.pop();
+        if (b === "star") { checkStarLose(ai); return; }
+        if (b && Math.random() < 0.5) {
+          if (ai.drunk > 0) {
+            fx("dmg");
+            finishBout("P0_WIN", "CPUは酔っ払い中に『焼却』でシケモクを引いて引火・爆死！");
+            return;
+          }
+          ai.shike = { id: b, t: 3 };
+          log(`🔥 CPUが『焼却』でシケモク確保（補充なし）！`);
+        } else {
+          log(`🔥 CPUが『焼却』使用（補充なし）！`);
+        }
+      } else if (id === "bento") {
+        ai.healedUsed = true;
+        if (Math.random() < 0.5) { ai.hp += 1; log(`🍱 CPUが『お弁当』当たりでHP+1（補充なし）！`); }
+        else { log(`🤢 CPUが『お弁当』外れで腹痛（補充なし）！`); dmg(ai, null, 1, true, false); }
+      } else if (id === "recon" && G.p[0].hand.length > 0) {
+        const see = G.p[0].hand[Math.floor(Math.random() * G.p[0].hand.length)];
+        if (ai.alter > 0 && see === "revise_mem") {
+          G.p[0].sealed = true;
+          finishBout("P1_WIN", "『記憶改訂』が偵察でバレて封印！ 取立て屋に始末された！");
+          return;
+        }
+      }
+      break;
+    }
+  }
+}
+
+function aiPick() {
+  const ai = G.p[1];
+  if (ai.stun > 0 || ai.alter > 0) return null;
+  if (ai.drunk > 0) {
+    if (G.deck.length === 0) return null;
+    const c = G.deck.pop();
+    if (c === "star") { checkStarLose(ai); return null; }
+    if (c === "escape" && recordEscapeAndCheckWin(ai, "引いた")) return null;
+    if (CARDS[c].type === "main") {
+      resetEscapeStreak(ai, c);
+      return c;
+    }
+    ai.hand.push(c);
+    refillHand(ai);
+    return null;
+  }
+  const mains = ai.hand.filter((id) => CARDS[id].type === "main" && !(id === "vest" && ai.vest));
+  if (mains.length === 0) return null;
+  const chosen = mains[Math.floor(Math.random() * mains.length)];
+  ai.hand.splice(ai.hand.indexOf(chosen), 1);
+  resetEscapeStreak(ai, chosen);
+  if (chosen === "escape" && recordEscapeAndCheckWin(ai, "出した")) return null;
+  return chosen;
+}
+
+async function playCard(id) {
+  if (!G || G.over || busy) return;
+  const p = G.p[0];
+  if (p.drunk > 0) { log("🍺 酔っ払い中だから山札からしか引けない！", "danger"); return; }
+  if (id === "vest" && p.vest) {
+    log("🦺 すでに防弾チョッキを着ているから2枚目は切れないわよ！", "danger");
+    return;
+  }
+  const idx = p.hand.indexOf(id);
+  if (idx >= 0) p.hand.splice(idx, 1);
+  resetEscapeStreak(p, id);
+  if (id === "escape" && recordEscapeAndCheckWin(p, "出した")) return;
+  await playTurn(id);
+}
+
+async function drawAndPlayTop() {
+  if (!G || G.over || busy) return;
+  if (G.deck.length === 0) return finishBout("DRAW", "山札が0になって引き分け！");
+  const pulled = G.deck.pop();
+  if (pulled === "star") { checkStarLose(G.p[0]); return; }
+  if (pulled === "escape" && recordEscapeAndCheckWin(G.p[0], "引いた")) return;
+  if (CARDS[pulled].type === "main") {
+    resetEscapeStreak(G.p[0], pulled);
+    await playTurn(pulled);
+  } else {
+    G.p[0].hand.push(pulled);
+    refillHand(G.p[0]);
+    log(`📥 山札から【${CARDS[pulled].icon}${CARDS[pulled].name}】を引いて手札に加えた。`);
+    await playTurn(null);
+  }
+}
+
+async function passTurn() {
+  if (!G || G.over || busy) return;
+  resetEscapeStreak(G.p[0], null);
+  await playTurn(null);
+}
+
+async function playTurn(c0) {
+  if (!G || G.over || busy) return;
+  busy = true;
+  clearInterval(timerId);
+  G.gambleUsed = false;
+
+  aiPrePhase();
+  if (G.over) { busy = false; return; }
+
+  const c1 = aiPick();
+  if (G.over) { busy = false; return; }
+
+  G.shownP0 = c0;
+  G.shownP1 = c1;
+  render();
+  await sleep(600);
+
+  const p0 = G.p[0], p1 = G.p[1];
+
+  if (p0.stun > 0) log("💤 あなたは動けない状態だ！");
+  if (p0.alter > 0) log("😨 あなたは取立て屋が怖くて動けない！");
+  if (p1.stun > 0) log("💤 CPUは動けない状態だ！");
+  if (p1.alter > 0) log("😨 CPUは取立て屋が怖くて動けない！");
+
+  if (c0) log(`🃏 あなたの札：【${CARDS[c0].icon}${CARDS[c0].name}】`);
+  if (c1) log(`🃏 CPUの札：【${CARDS[c1].icon}${CARDS[c1].name}】`);
+
+  if (c0 && c1 && c0 === c1) {
+    log(`⚡ ミラーマッチ！【${CARDS[c0].icon}${CARDS[c0].name}】×【${CARDS[c1].icon}${CARDS[c1].name}】`, "dramatic");
+
+    if (c0 === "escape") {
+      busy = false;
+      return finishBout("DRAW", "お互い『逃げる』で同時逃走！引き分け！");
+    }
+    if (c0 === "drunk") {
+      busy = false;
+      return finishBout("BOTH_WIN", "お互い『酔っ払い』で一緒に飲み会へ行き仲良くなった！両者勝ち！");
+    }
+    if (c0 === "shuffle_mem") {
+      p0.hand = [];
+      p1.hand = [];
+      for (const p of [p0, p1]) {
+        for (let i = 0; i < 2; i++) {
+          if (G.over) return;
+          if (G.deck.length === 0) break;
+          const drawn = G.deck.pop();
+          if (drawn === "star") { checkStarLose(p); return; }
+          if (drawn === "escape" && recordEscapeAndCheckWin(p, "引いた")) return;
+          p.hand.push(drawn);
+        }
+      }
+      log(`🔀 お互い『記憶シャッフル』！ 持っていたカードを全部捨てて、山札から2枚ずつ引いた！`, "dramatic");
+    } else if (c0 === "phone") {
+      const ok0 = await doCoinFlip(p0, "📱 スマホコイントス", "表か裏を選べ！");
+      const ok1 = await doCoinFlip(p1, "📱 スマホコイントス", "表か裏を選べ！");
+      if (ok0 && ok1) {
+        busy = false;
+        return finishBout("BOTH_WIN", "お互いスマホのコイントスに勝利！ お互い勝ち！");
+      } else if (!ok0 && !ok1) {
+        log(`📱 お互いスマホのコイントスに負けた！ そのまま勝負続行！`, "dramatic");
+      } else if (ok0 && !ok1) {
+        p1.stun = Math.max(p1.stun, 1);
+        log(`📞 あなただけコイントス勝ち！ CPUは1ターン行動不能！`);
+      } else {
+        p0.stun = Math.max(p0.stun, 1);
+        log(`📞 CPUだけコイントス勝ち！ あなたは1ターン行動不能！`);
+      }
+    } else if (c0 === "scout") {
+      p0.scout = 1;
+      p1.scout = 1;
+      log(`🎤 お互い『芸能スカウト』で歌手デビュー！ 芸能競争じゃんけん！`, "dramatic");
+      const r = await doRPS(p0, p1, "🎤 芸能競争じゃんけん！", "芸能競争じゃんけんに勝った方が勝ち！");
+      if (r === 1) {
+        busy = false;
+        return finishBout("P0_WIN", "芸能競争じゃんけんに勝利！");
+      } else if (r === -1) {
+        busy = false;
+        return finishBout("P1_WIN", "CPUが芸能競争じゃんけんに勝利！");
+      } else {
+        log(`🎤 芸能競争じゃんけんはあいこ！ そのまま続行！`, "dramatic");
+      }
+    } else if (c0 === "knife") {
+      const r = await doRPS(p0, p1, "🗡️ ナイフ同時出しじゃんけん", "勝ったら相手に1ダメージ！");
+      if (r === 1) dmg(p1, p0, 1, true, false);
+      else if (r === -1) dmg(p0, p1, 1, true, false);
+    } else if (c0 === "pistol") {
+      log("🔫 「ワン・ツー・スリー！」早撃ち決闘！", "dramatic");
+      let r = await doRPS(p0, p1, "🔫 早撃ちじゃんけん", "勝ったら相手の勝ち！あいこはもう1回！");
+      while (r === 0 && !G.over) {
+        log("💥 あいこ！ もう1回「ワン・ツー・スリー！」");
+        r = await doRPS(p0, p1, "🔫 早撃ち再戦！", "あいこだからもう1回じゃんけん！");
+      }
+      fx("gun");
+      busy = false;
+      return finishBout(r === 1 ? "P0_WIN" : "P1_WIN", "早撃ち決闘で決着！");
+    } else if (c0 === "basket") {
+      let od = await doRPS(p0, p1, "🏀 バスケ攻守決めじゃんけん", "勝ったらオフェンス！");
+      while (od === 0 && !G.over) od = await doRPS(p0, p1, "🏀 攻守決め再戦", "あいこ！もう1回じゃんけん！");
+      const off = od === 1 ? p0 : p1, def = od === 1 ? p1 : p0;
+      const shot = await doRPS(off, def, "🏀 バスケシュート勝負", "オフェンスが勝ったらゴール勝利！");
+      if (shot === 1) {
+        busy = false;
+        return finishBout(off.id === 0 ? "P0_WIN" : "P1_WIN", `${off.name} が1on1バスケでゴール勝利！`);
+      }
+      log(`🛡️ ${def.name} がディフェンス成功！ 勝負続行！`);
+    } else if (c0 === "alter_mem") {
+      const ok0 = p0.hand.includes("revise_mem") && !p0.sealed;
+      const ok1 = p1.hand.includes("revise_mem") && !p1.sealed;
+      if (!ok0 && !ok1) {
+        busy = false;
+        return finishBout("BOTH_WIN", "借金まみれ同士、お互いに取立て屋に始末された！");
+      }
+      if (ok0 && !ok1) {
+        p0.hand.splice(p0.hand.indexOf("revise_mem"), 1);
+        refillHand(p0, { ignoreStarLose: true });
+        busy = false;
+        return finishBout("P0_WIN", "あなただけ『記憶改訂』で善良な人間に戻り勝利！");
+      }
+      if (!ok0 && ok1) {
+        p1.hand.splice(p1.hand.indexOf("revise_mem"), 1);
+        refillHand(p1, { ignoreStarLose: true });
+        busy = false;
+        return finishBout("P1_WIN", "CPUだけ『記憶改訂』で善良な人間に戻り勝利！");
+      }
+      p0.hand.splice(p0.hand.indexOf("revise_mem"), 1);
+      p1.hand.splice(p1.hand.indexOf("revise_mem"), 1);
+      refillHand(p0, { ignoreStarLose: true });
+      if (G.over) { busy = false; return; }
+      refillHand(p1, { ignoreStarLose: true });
+      if (G.over) { busy = false; return; }
+      log(`✨ お互い『記憶改訂』で借金完済＆全リセット！ そのまま続行！`, "dramatic");
+    }
+  } else {
+    const order = (c1 === "shuffle_mem") ? [[p1, p0, c1, c0], [p0, p1, c0, c1]] : [[p0, p1, c0, c1], [p1, p0, c1, c0]];
+    for (const [a, o, mc, oc] of order) {
+      if (!mc || G.over) continue;
+      if (mc === "vest") {
+        a.vest = true;
+        log(`🦺 ${a.name} が『防弾チョッキ』を装備！`);
+      } else if (mc === "dodge") {
+        if (a.escape > 0) { busy = false; return finishBout("DRAW", `${a.name} が『逃げる』→『かわす』で完全逃走！引き分け！`); }
+        log(`💨 ${a.name} が『かわす』を構えた！`);
+      } else if (mc === "escape") {
+        a.escape = 2;
+        log(`🏃 ${a.name} が『逃げる』を発動！ 2T生存で引き分け（攻撃で即死）！`, "dramatic");
+      } else if (mc === "alter_mem") {
+        if (o.debtLeft) { busy = false; return finishBout(a.id === 0 ? "P0_WIN" : "P1_WIN", "連帯保証人の残債に『記憶改ざん』が刺さり即死！"); }
+        if (o.scout > 0 && !(o.hand.includes("revise_mem") && !o.sealed)) {
+          busy = false;
+          return finishBout(a.id === 0 ? "P0_WIN" : "P1_WIN", "芸能人の借金スキャンダルで社会的敗北！");
+        }
+        if (o.hand.includes("guarantor")) {
+          o.hand.splice(o.hand.indexOf("guarantor"), 1);
+          refillHand(o);
+          o.debtLeft = true;
+          log(`🧾 ${o.name} が『連帯保証人』で取立て屋を追い払った（借金は残る）！`, "dramatic");
+        } else {
+          o.debt = 2; a.alter = 2;
+          log(`🧠 ${a.name} が『記憶改ざん』！ 怖い取立て屋が来た（${a.name} も2T動けない）！`, "dramatic");
+        }
+      } else if (mc === "revise_mem") {
+        if (a.debt > 0 && !a.sealed) {
+          a.debt = 0;
+          a.debtLeft = false;
+          o.alter = 0;
+          log(`📝 ${a.name} が『記憶改訂』で借金を全額返済！ 取立て屋を追い払って生き残った！`, "dramatic");
+        } else {
+          log(`📝 ${a.name} は『記憶改訂』を出したが、今は取立て屋が来ていなかった！`);
+        }
+      } else if (mc === "basket") {
+        if (o.escape > 0) {
+          log(`🏀 逃げる ${o.name} の横で勝手にバスケしただけ！`);
+        } else {
+          const r = await doRPS(a, o, "🏀 1on1バスケ勝負", "じゃんけんに勝ったらゴール決めて勝利！");
+          if (r === 1) { busy = false; return finishBout(a.id === 0 ? "P0_WIN" : "P1_WIN", `${a.name} がバスケ1on1でゴール勝利！`); }
+          log(`🏀 ディフェンスされて外れた！`);
+        }
+      } else if (mc === "drunk") {
+        const r = await doRPS(a, o, "🍺 酔っ払いじゃんけん", "勝ったら相手を、負けたら自分を酔っ払いにする！");
+        const loser = r === 1 ? o : (r === -1 ? a : null);
+        if (loser) {
+          loser.drunk = 2;
+          log(`🍺 ${loser.name} が酔っ払い状態（2T山札縛り）！`, "dramatic");
+          if (loser.shike) {
+            fx("dmg");
+            busy = false;
+            return finishBout(loser.id === 0 ? "P1_WIN" : "P0_WIN", `${loser.name} はシケモクを持ったまま酔っ払って引火・爆死！`);
+          }
+        }
+      } else if (mc === "shuffle_mem") {
+        const r = await doRPS(a, o, "🔀 記憶シャッフルじゃんけん", "勝ったら相手から2枚抜き、見ずに自分の2枚を押し付ける！");
+        if (r === 1 && o.hand.length > 0) {
+          const n = Math.min(2, o.hand.length);
+          const taken = [];
+          for (let i = 0; i < n; i++) taken.push(o.hand.splice(Math.floor(Math.random() * o.hand.length), 1)[0]);
+          const given = [];
+          for (let i = 0; i < Math.min(n, a.hand.length); i++) given.push(a.hand.splice(Math.floor(Math.random() * a.hand.length), 1)[0]);
+          a.hand.push(...taken);
+          o.hand.push(...given);
+          log(`🔀 ${a.name} が勝利！ 相手から${n}枚抜き、見ずに自分の${given.length}枚を渡した！`, "dramatic");
+        } else if (r === 0 && a.hand.length > 0 && o.hand.length > 0) {
+          const ai = Math.floor(Math.random() * a.hand.length);
+          const oi = Math.floor(Math.random() * o.hand.length);
+          [a.hand[ai], o.hand[oi]] = [o.hand[oi], a.hand[ai]];
+          log(`🔀 あいこなのでお互いにランダム1枚交換！`);
+        }
+      } else if (mc === "phone") {
+        if (o.escape > 0) {
+          const ok = await doCoinFlip(a, "📱 逃げる相手の代わりに電話！", "表か裏を当ててデート誘いなら勝ち、親電話なら引き分け！");
+          busy = false;
+          if (ok) return finishBout(a.id === 0 ? "P0_WIN" : "P1_WIN", "自分のスマホにデート誘い！ 社会的勝利！");
+          return finishBout("DRAW", "親との長電話でお互い見失って引き分け！");
+        }
+        const ok = await doCoinFlip(a, "📱 スマホ着信コイントス", "当たれば「親との電話（相手1T行動不能）」、外れれば「デート誘い（相手勝ち）」！");
+        if (ok) {
+          o.stun = Math.max(o.stun, 1);
+          log(`📞 親からの電話！ ${o.name} は1ターン行動不能！`);
+        } else {
+          busy = false;
+          if (o.scout > 0) return finishBout(a.id === 0 ? "P0_WIN" : "P1_WIN", "芸能人がデートでスキャンダル負け！");
+          return finishBout(o.id === 0 ? "P1_WIN" : "P0_WIN", `${o.name} にデートのお誘い！ 社会的勝利！`);
+        }
+      } else if (mc === "scout") {
+        a.scout = 1;
+        log(`🎤 ${a.name} が芸能人デビュー！ 2T目で世界的ヒット勝ち！`, "dramatic");
+      } else if (mc === "news") {
+        if (o.scout > 0) {
+          log(`📺 ${a.name} が『ニュース速報』！ 芸能人 ${o.name} の記事をかけてじゃんけん！`, "dramatic");
+          const r = await doRPS(a, o, "📺 ニュース速報じゃんけん！", "勝てばゴシップ発覚で相手負け！ 負ければただの犬のほっこりニュースで続行！");
+          if (r === 1) {
+            busy = false;
+            return finishBout(a.id === 0 ? "P0_WIN" : "P1_WIN", `${o.name} の大ゴシップが発覚！ ニュース速報で勝利！`);
+          } else if (r === -1) {
+            log(`🐕 ニュースは「ただの犬のほっこりするニュース」だった…！ そのまま勝負続行！`, "dramatic");
+          } else {
+            log(`📺 ニュースの続報待ち（あいこ）！ そのまま勝負続行！`);
+          }
+        } else {
+          log("📺 相手は芸能人ではなかったのでニュース速報は不発！");
+        }
+      } else if (mc === "knife") {
+        if (o.debt > 0) log("😨 取立て屋にはナイフが効かない！");
+        else if (oc === "dodge") log(`💨 ${o.name} は『かわす』でナイフを回避！`);
+        else dmg(o, a, 1, true, false);
+      } else if (mc === "pistol") {
+        if (o.debt > 0) log("😨 取立て屋には拳銃が効かない！");
+        else if (oc === "dodge") log(`💨 ${o.name} は『かわす』で銃弾を回避！`);
+        else {
+          let r = await doRPS(a, o, "🔫 拳銃の狙いじゃんけん", "勝：頭2ダメ（貫通）／負：足1ダメ／あいこ：もう1回！");
+          while (r === 0 && !G.over) {
+            log("🎯 あいこ！ もう1回じゃんけん！");
+            r = await doRPS(a, o, "🔫 拳銃じゃんけん再戦", "あいこだからもう1回！勝：頭2ダメ／負：足1ダメ");
+          }
+          if (r === 1) dmg(o, a, 2, true, true);
+          else dmg(o, a, 1, false, true);
+        }
+      }
+    }
+  }
+
+  if (G.over) { busy = false; return; }
+
+  for (const [p, o] of [[p0, p1], [p1, p0]]) {
+    if (G.over) { busy = false; return; }
+    if (p.stun > 0) p.stun -= 1;
+    if (p.drunk > 0) p.drunk -= 1;
+    if (p.escape > 0) {
+      p.escape -= 1;
+      if (p.escape === 0) {
+        busy = false;
+        return finishBout("DRAW", `${p.name} が2T逃げ切って引き分け！`);
+      }
+    }
+    if (p.alter > 0) {
+      p.alter -= 1;
+      if (p.alter === 0) {
+        if (o.debt <= 0) {
+          log(`📝 ${o.name} は借金を返し終わっているため、取立て屋は引き揚げた！`);
+        } else if (o.hand.includes("revise_mem") && !o.sealed) {
+          o.hand.splice(o.hand.indexOf("revise_mem"), 1);
+          refillHand(o, { ignoreStarLose: true });
+          o.debt = 0;
+          o.debtLeft = false;
+          log(`📝 ${o.name} が『記憶改訂』で借金完済！ 取立て屋を追い払って生き残った！`, "dramatic");
+        } else {
+          busy = false;
+          return finishBout(p.id === 0 ? "P0_WIN" : "P1_WIN", "『記憶改ざん』2ターン目！ 取立て屋が相手を始末した！");
+        }
+      }
+    }
+    if (p.scout > 0) {
+      if (p.scout >= 2) {
+        busy = false;
+        return finishBout(p.id === 0 ? "P0_WIN" : "P1_WIN", `${p.name} の曲が世界的ヒット！ 社会的勝利！`);
+      }
+      p.scout += 1;
+    }
+    if (p.shike) {
+      p.shike.t -= 1;
+      if (p.shike.t <= 0) {
+        log(`🚬 ${p.name} のシケモクが燃え尽きた…`);
+        p.shike = null;
+      }
+    }
+  }
+
+  if (G.over) { busy = false; return; }
+
+  if (p0.drunk === 0) refillHand(p0);
+  if (G.over) { busy = false; return; }
+  if (p1.drunk === 0) refillHand(p1);
+  if (G.over) { busy = false; return; }
+
+  p0.usedPreThisTurn = false;
+  p1.usedPreThisTurn = false;
+
+  G.turn += 1;
+  busy = false;
+  render();
+  startTimer();
+}
+
+function render() {
+  if (!G || !M) return;
+  document.getElementById("scoreText").textContent = `${M.wins[0]} - ${M.wins[1]} CPU`;
+  document.getElementById("boutNum").textContent = String(G.bout);
+  document.getElementById("turn").textContent = String(G.turn);
+  document.getElementById("deck").textContent = String(G.deck.length);
+
+  const slot0 = document.getElementById("slotP0");
+  const slot1 = document.getElementById("slotP1");
+  const s0 = G.shownP0 ? `${CARDS[G.shownP0].icon} <strong>${CARDS[G.shownP0].name}</strong>` : "—";
+  const s1 = G.shownP1 ? `${CARDS[G.shownP1].icon} <strong>${CARDS[G.shownP1].name}</strong>` : "—";
+  slot0.className = G.shownP0 ? "clash-slot active" : "clash-slot";
+  slot1.className = G.shownP1 ? "clash-slot active" : "clash-slot";
+  slot0.innerHTML = `<div style="font-size:0.75rem; color:#94a3b8;">あなたの札</div><div style="font-size:1.05rem; margin-top:4px;">${s0}</div>`;
+  slot1.innerHTML = `<div style="font-size:0.75rem; color:#94a3b8;">CPUの札</div><div style="font-size:1.05rem; margin-top:4px;">${s1}</div>`;
+
+  G.p.forEach((p, idx) => {
+    const hpHearts = p.hp > 0 ? "❤️".repeat(Math.min(p.hp, 6)) + ` (${p.hp})` : "💀 0";
+    const effs = [];
+    if (p.usedPreThisTurn) effs.push(`<div class="eff">📌 <strong>今ターン宣言済：</strong>終了時の補充は1枚のみ（3枚に戻らない）</div>`);
+    if (p.healedUsed) effs.push(`<div class="eff">🍱 <strong>回復枠使用済み：</strong>この本での回復系（弁当・ラーメン）は使用済み</div>`);
+    if (p.vest) effs.push(`<div class="eff good">🦺 <strong>防弾チョッキ装備中：</strong>腹・足の銃弾を1回無効化</div>`);
+    if (p.drunk > 0) effs.push(`<div class="eff bad">🍺 <strong>酔っ払い中（あと${p.drunk}T）：</strong>山札縛り（シケモク引火注意）</div>`);
+    if (p.escape > 0) effs.push(`<div class="eff bad">🏃 <strong>逃走中（あと${p.escape}T）：</strong>攻撃で即死／生き延びれば引き分け</div>`);
+    if (p.escapeStreak > 0) effs.push(`<div class="eff good">🏃 <strong>逃げる連続（${p.escapeStreak}/2）：</strong>もう1回で勝ち！</div>`);
+    if (p.alter > 0) effs.push(`<div class="eff bad">😨 <strong>記憶改ざん硬直（あと${p.alter}T）：</strong>焼却・偵察のみ可</div>`);
+    if (p.debt > 0) effs.push(`<div class="eff bad">💸 <strong>取立て屋接近（あと${p.debt}T）：</strong>記憶改訂で返さないと始末される</div>`);
+    if (p.debtLeft) effs.push(`<div class="eff bad">⚠️ <strong>残存借金あり：</strong>次の記憶改ざんで即死</div>`);
+    if (p.scout > 0) effs.push(`<div class="eff good">🎤 <strong>芸能人（${p.scout}T目）：</strong>2T目ヒット勝ち／攻撃されると相手犯罪者負け</div>`);
+    if (p.stun > 0) effs.push(`<div class="eff bad">💤 <strong>行動不能（あと${p.stun}T）：</strong>何もできない</div>`);
+    if (p.shike) effs.push(`<div class="eff">🚬 <strong>シケモク（あと${p.shike.t}T）：</strong>【${CARDS[p.shike.id].name}】使用可</div>`);
+    if (effs.length === 0) effs.push(`<div style="font-size:0.78rem; color:#94a3b8;">継続効果なし</div>`);
+
+    document.getElementById(`p${idx}Box`).innerHTML = `
+      <div class="fighter-head">
+        <span>${p.name}（手札 ${p.hand.length}枚）</span>
+        <span>${hpHearts}</span>
+      </div>
+      <div class="eff-list">${effs.join("")}</div>
+    `;
+  });
+
+  const me = G.p[0];
+  const pre = document.getElementById("preArea");
+  pre.innerHTML = "";
+  const myPre = me.hand.filter((id) => CARDS[id].type === "pre");
+  if (myPre.length === 0) {
+    pre.innerHTML = `<span style="font-size:0.82rem; color:#94a3b8;">手札にターン前宣言カードはありません</span>`;
+  } else {
+    myPre.forEach((id) => {
+      const c = CARDS[id];
+      const healBlocked = (id === "bento" || id === "ramen") && me.healedUsed;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pre-chip";
+      b.disabled = Boolean(G.over || busy || healBlocked || (me.alter > 0 && id !== "burn" && id !== "recon"));
+      b.innerHTML = `<strong>${c.icon} ${c.name}${healBlocked ? "（回復済）" : ""}</strong><div style="font-size:0.76rem; color:#ffe8a3; margin-top:3px;">${c.desc}</div>`;
+      b.onclick = () => usePreCard(id);
+      pre.appendChild(b);
+    });
+  }
+
+  document.getElementById("shikeArea").innerHTML = me.shike
+    ? `<button type="button" class="ui-btn red" onclick="useShike()" ${G.over || busy ? "disabled" : ""}>🚬 シケモクを使う：【${CARDS[me.shike.id].icon} ${CARDS[me.shike.id].name}】（残${me.shike.t}T）</button>`
+    : "";
+
+  const hand = document.getElementById("handArea");
+  hand.innerHTML = "";
+  me.hand.forEach((id) => {
+    const c = CARDS[id];
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `tcg-card ${c.style}`;
+    const isSecondVest = (id === "vest" && me.vest);
+    b.disabled = Boolean(G.over || busy || me.drunk > 0 || me.stun > 0 || me.alter > 0 || c.type !== "main" || isSecondVest);
+    b.innerHTML = `
+      <div>
+        <span class="tcg-badge">${isSecondVest ? "装備中のため不可" : c.tag}</span>
+        <div class="tcg-icon">${c.icon}</div>
+        <div class="tcg-name">${c.name}</div>
+      </div>
+      <div class="tcg-desc">${c.desc}</div>
+    `;
+    b.onclick = () => playCard(id);
+    hand.appendChild(b);
+  });
+
+  document.getElementById("drawBtn").disabled = Boolean(G.over || busy || me.stun > 0 || me.alter > 0);
+  document.getElementById("passBtn").disabled = Boolean(G.over || busy);
+
+  const visibleLogs = G.logs.filter((x) => x.privateFor === null || x.privateFor === 0);
+  document.getElementById("logArea").innerHTML = visibleLogs.map((x) => `
+    <div class="log-card ${x.mood}">
+      <div class="log-turn">BOUT ${G.bout} / TURN ${x.turn}</div>
+      <div>${x.msg}</div>
+    </div>
+  `).join("");
+}
+
+document.getElementById("catGrid").innerHTML = POOL.map((id) => {
+  const c = CARDS[id];
+  const cnt = (id === "star") ? "1枚" : "各3枚";
+  return `<div class="cat-item"><strong style="color:#ffd166;">${c.icon} ${c.name}（${cnt}）</strong> <span style="font-size:0.72rem; color:#94a3b8;">[${c.tag}]</span><div style="margin-top:4px; color:#e2e8f0;">${c.desc}</div></div>`;
+}).join("");
+
+M = { wins: [0, 0], bout: 1, matchOver: false };
+initBout(1);
+clearInterval(timerId);
+document.getElementById("startScreen").style.display = "flex";
+</script>
+</body>
+</html>
